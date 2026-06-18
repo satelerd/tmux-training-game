@@ -172,7 +172,7 @@
         <div class="lbl">Paso 1 — activa el prefix · Paso 2 — toca un comando</div>
         <div class="ctl-row">
           <button class="cbtn" id="btnPrefix">⌃ Ctrl + b</button>
-          <span style="color:var(--faint);font-size:12px">← apriétalo primero, queda <b style="color:var(--amber)">amarillo</b></span>
+          <span style="color:var(--faint);font-size:12px">← presiónalo primero, queda <b style="color:var(--amber)">amarillo</b></span>
         </div>
         <div class="chips" id="chips">
           <button class="chip" data-k="c"><span class="cap">vent.</span>c</button>
@@ -306,7 +306,7 @@ function runCommand(k){           // returns true if k was a recognized command
 
 // ───────────────────────── missions ─────────────────────────
 const missions=[
- {t:'El prefix',k:['⌃ Ctrl+b'],b:'Todo empieza igual. En el compu: Ctrl+b. En el celular: aprieta el botón ⌃ Ctrl+b. Quedará "armado" (amarillo) y tmux espera tu comando.',hint:'Aprieta <b>⌃ Ctrl+b</b>.',check:()=>prefix===true,fire:'prefix'},
+ {t:'El prefix',k:['⌃ Ctrl+b'],b:'Todo empieza igual. En el computador: Ctrl+b. En el celular: presiona el botón ⌃ Ctrl+b. Quedará "armado" (amarillo) y tmux espera tu comando.',hint:'Presiona <b>⌃ Ctrl+b</b>.',check:()=>prefix===true,fire:'prefix'},
  {t:'Nueva ventana',k:['C-b','c'],b:'Las ventanas son como pestañas. Activa el prefix y toca c. Aparece abajo en la barra.',hint:'Prefix, luego <b>c</b>.',check:s=>s==='newwin'},
  {t:'Cambiar de ventana',k:['C-b','1'],b:'Vuelve a la ventana 1: prefix y luego 1. Mira cómo se resalta abajo.',hint:'Prefix, luego <b>1</b>.',check:s=>s==='gowin'&&win===1},
  {t:'Dividir vertical',k:['C-b','|'],b:'Parte la pantalla en dos, lado a lado: prefix y luego |.',hint:'Prefix, luego <b>|</b>.',check:s=>s==='splitH'},
@@ -320,7 +320,7 @@ let mi=0;
 function showMission(){
   if(mi>=missions.length){ const c=$('#missionCard'); c.classList.add('done-banner');
     $('#mnum').textContent=missions.length; $('#mtitle').textContent='¡Completaste el entrenamiento! 🎉';
-    $('#mbody').innerHTML='Ya manejas lo esencial. Sigue jugando libre. En el mini real: <b style="color:var(--amber)">C-b d</b> para irte dejando todo corriendo, <b style="color:var(--green)">tmux a</b> para volver. Chuleta siempre con <b>C-b ?</b>.';
+    $('#mbody').innerHTML='Ya manejas lo esencial. Sigue jugando libre. En el mini real: <b style="color:var(--amber)">C-b d</b> para irte dejando todo corriendo, <b style="color:var(--green)">tmux a</b> para volver. Referencia rápida siempre con <b>C-b ?</b>.';
     $('#mkeys').innerHTML=''; $('#mhint').innerHTML='Modo libre — prueba lo que quieras.'; renderProgress(); return; }
   const m=missions[mi];
   $('#mnum').textContent=mi+1; $('#mtot').textContent=missions.length; $('#mtitle').textContent=m.t; $('#mbody').textContent=m.b;
@@ -352,7 +352,7 @@ screenEl.addEventListener('click',e=>{ if(detached)return; if(e.target.id==='rea
 // ───────────────────────── input: touch controls (the mobile path) ─────────────────────────
 $('#btnPrefix').addEventListener('click',()=>{ if(detached)return; activatePrefix(); });
 $('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b||detached)return;
-  if(!prefix){ const pb=$('#btnPrefix'); pb.classList.remove('flash'); void pb.offsetWidth; pb.classList.add('flash'); toast('Primero aprieta ⌃ Ctrl+b',true); return; }
+  if(!prefix){ const pb=$('#btnPrefix'); pb.classList.remove('flash'); void pb.offsetWidth; pb.classList.add('flash'); toast('Primero presiona ⌃ Ctrl+b',true); return; }
   runCommand(b.dataset.k);
 });
 $('#reattach').addEventListener('click',()=>{ detached=false; render(); tryAdvance('reattached'); });

@@ -33,11 +33,11 @@ automáticamente en la sesión "main"** (lo configuré así en tu `.zshrc`).
 
 El prefix es **Ctrl-b**. El patrón siempre es:
 
-> aprietas **Ctrl-b**, lo **sueltas**, y después aprietas la tecla del comando.
+> presionas **Ctrl-b**, lo **sueltas**, y después presionas la tecla del comando.
 
 En esta guía lo escribo como **`C-b X`**.
 
-👉 En cualquier momento, **`C-b ?`** te abre una chuleta en pantalla (`q` para cerrar).
+👉 En cualquier momento, **`C-b ?`** te abre una referencia rápida en pantalla (`q` para cerrar).
 
 ---
 
@@ -45,7 +45,7 @@ En esta guía lo escribo como **`C-b X`**.
 
 1. Abres Termius (o mosh) → **caes en "main"** automáticamente.
 2. Trabajas normal.
-3. Te tienes que ir / se corta el WiFi / cierras la app:
+3. Tienes que irte / se corta el WiFi / cierras la app:
    - Si quieres salir a propósito: **`C-b d`** (detach). Tu trabajo queda corriendo.
    - Si se corta solo: no pasa nada, queda corriendo igual.
 4. Vuelves más tarde, te reconectas → **está todo exactamente como lo dejaste.**
@@ -135,7 +135,7 @@ Tienes 2 plugins:
 - Termius tiene una barra con teclas especiales: ahí está **Ctrl**. Para el
   prefix: toca `Ctrl`, suéltalo, toca `b`, suéltalo, toca el comando.
 - Como caes en "main" automáticamente, no tienes que escribir nada.
-- Si se te enreda, siempre: **`C-b ?`** para ver la chuleta.
+- Si te pierdes, siempre: **`C-b ?`** para ver la referencia rápida.
 
 ---
 
@@ -147,4 +147,4 @@ Tienes 2 plugins:
 
 ---
 
-*Tip: este archivo está en `~/tmux-guia.md`. La chuleta rápida en pantalla es `C-b ?`.*
+*Tip: este archivo está en `~/tmux-guia.md`. La referencia rápida en pantalla es `C-b ?`.*

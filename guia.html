@@ -144,12 +144,12 @@
   <!-- 2 prefix -->
   <section>
     <h2><span class="n">02</span> La tecla mágica: el <em>prefix</em></h2>
-    <p class="lead">tmux no escucha tus teclas directamente. Primero le avisas con el <b>prefix</b>, que es <span class="k dark">Ctrl</span> <span style="color:var(--faint)">+</span> <span class="k dark">b</span>. El truco: lo aprietas, lo <b>sueltas</b>, y <b>recién ahí</b> aprietas el comando.</p>
+    <p class="lead">tmux no escucha tus teclas directamente. Primero le avisas con el <b>prefix</b>, que es <span class="k dark">Ctrl</span> <span style="color:var(--faint)">+</span> <span class="k dark">b</span>. El truco: lo presionas, lo <b>sueltas</b>, y <b>recién ahí</b> presionas el comando.</p>
     <div class="card prefix-demo">
       <div class="steps">
         <div class="step" data-i="0">
           <div class="big"><span class="k dark">Ctrl</span> <span style="color:var(--faint)">+</span> <span class="k dark">b</span></div>
-          <small>1. Aprieta las dos juntas</small>
+          <small>1. Presiona las dos juntas</small>
         </div>
         <span class="arrow">→</span>
         <div class="step" data-i="1">
@@ -159,12 +159,12 @@
         <span class="arrow">→</span>
         <div class="step" data-i="2">
           <div class="big"><span class="k amber">c</span></div>
-          <small>3. Aprieta el comando (ej: <mono>c</mono> = nueva ventana)</small>
+          <small>3. Presiona el comando (ej: <mono>c</mono> = nueva ventana)</small>
         </div>
       </div>
       <button class="replay" onclick="playPrefix()">▶ ver de nuevo</button>
     </div>
-    <div class="note">En toda esta guía, <b><span class="k dark">C-b</span> X</b> significa: prefix (Ctrl-b), soltar, luego la tecla <b>X</b>. Y si te pierdes dentro de tmux: <b><span class="k dark">C-b</span> <span class="k">?</span></b> te abre una chuleta en pantalla.</div>
+    <div class="note">En toda esta guía, <b><span class="k dark">C-b</span> X</b> significa: prefix (Ctrl-b), soltar, luego la tecla <b>X</b>. Y si te pierdes dentro de tmux: <b><span class="k dark">C-b</span> <span class="k">?</span></b> te abre una referencia rápida en pantalla.</div>
   </section>
 
   <!-- 3 hierarchy -->
@@ -214,14 +214,14 @@
       <ul class="tips">
         <li>Termius tiene una barra con teclas especiales — ahí está <span class="k dark">Ctrl</span>. Para el prefix: toca <mono>Ctrl</mono>, suéltalo, toca <mono>b</mono>, suéltalo, toca el comando.</li>
         <li>Como caes en <mono>main</mono> solo, no tienes que escribir nada al entrar.</li>
-        <li>Si te enredas: <span class="k dark">C-b</span> <span class="k">?</span> = chuleta en pantalla.</li>
+        <li>Si te enredas: <span class="k dark">C-b</span> <span class="k">?</span> = referencia rápida en pantalla.</li>
         <li>Mover entre panes es más fácil con el dedo (mouse/touch) que con teclas.</li>
       </ul>
     </div>
   </section>
 
   <footer>
-    Chuleta rápida en la terminal: <span class="k dark">C-b</span> <span class="k">?</span> &nbsp;·&nbsp; versión texto en <mono>~/tmux-guia.md</mono><br>
+    Referencia rápida en la terminal: <span class="k dark">C-b</span> <span class="k">?</span> &nbsp;·&nbsp; versión texto en <mono>~/tmux-guia.md</mono><br>
     <span style="color:var(--faint)">hecho para el mini-sat 🛰️</span>
   </footer>
 
@@ -274,7 +274,7 @@ const DATA=[
     ["mouse","sel","Seleccionar texto → copia al portapapeles"],
   ]],
   ["Ayuda y config",[
-    ["C-b","?","Chuleta en pantalla"],
+    ["C-b","?","Referencia rápida en pantalla"],
     ["C-b","/","Lista completa de teclas"],
     ["C-b","r","Recargar config"],
   ]],
