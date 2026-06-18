@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>tmux trainer · mini-sat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0c1016; --bg2:#11161d; --panel:#161c26; --line:#27303d;
+    --fg:#e6eaf0; --dim:#8b95a5; --faint:#5a6472;
+    --indigo:#818cf8; --indigo2:#6366f1; --amber:#fbbf24; --green:#34d399;
+    --red:#f87171; --cyan:#22d3ee;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif}
+  body{padding:24px 16px 24px;line-height:1.5}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(26px,6vw,44px);margin:0 0 2px;letter-spacing:-.5px}
+  h1 .dot{color:var(--indigo)}
+  .sub{color:var(--dim);font-size:14px;margin:0 0 18px}
+  .sub b{color:var(--amber);font-weight:600}
+
+  kbd{font-family:"IBM Plex Mono",monospace;background:var(--panel);border:1px solid var(--line);
+    border-bottom-width:2px;border-radius:6px;padding:2px 8px;color:var(--fg);font-size:13px;font-weight:500}
+  .keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 18px;color:var(--dim);font-size:13px}
+  kbd.hot{border-color:var(--indigo2);color:var(--indigo)}
+
+  .layout{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+
+  /* ─── MISSION (becomes top sticky card on mobile) ─── */
+  .side{position:sticky;top:14px;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .card h3{margin:0 0 4px;font:600 12px "IBM Plex Sans";letter-spacing:.4px;text-transform:uppercase;color:var(--dim)}
+  .mtitle{font-family:"Fraunces",serif;font-size:20px;margin:2px 0 6px}
+  .mbody{color:var(--dim);font-size:14px;margin:0 0 10px}
+  .mkeys{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  .mhint{color:var(--faint);font-size:12.5px;min-height:16px}
+  .mhint b{color:var(--amber)}
+  .progress{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}
+  .dot2{flex:1;height:5px;border-radius:3px;background:var(--line)}
+  .dot2.done{background:var(--green)}.dot2.cur{background:var(--indigo)}
+  .done-banner{background:linear-gradient(120deg,rgba(99,102,241,.15),rgba(251,191,36,.12));border:1px solid var(--indigo2)}
+
+  /* ─── TERMINAL ─── */
+  .term{background:#05080c;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    box-shadow:0 20px 50px -20px rgba(0,0,0,.7);position:relative}
+  .term-bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#0a0f15;border-bottom:1px solid var(--line)}
+  .term-bar .b{width:11px;height:11px;border-radius:50%}
+  .b.r{background:#ff5f57}.b.y{background:#febc2e}.b.g{background:#28c840}
+  .term-bar .ttl{margin-left:8px;color:var(--faint);font:12px "IBM Plex Mono",monospace}
+  .term-bar .tap{margin-left:auto;color:var(--indigo);font:11px "IBM Plex Mono";opacity:.85}
+  .screen{height:320px;position:relative;background:#05080c;font-family:"IBM Plex Mono",monospace}
+  /* invisible input overlay: tapping the screen focuses it → opens the phone keyboard */
+  .kbd{position:absolute;inset:0;z-index:10;opacity:0;border:0;background:transparent;
+    font-size:16px;color:transparent;caret-color:transparent;cursor:text}
+  .panes{position:absolute;inset:0;display:flex;padding:6px;gap:6px}
+  .pane{flex:1;display:flex;min-width:0;min-height:0;border:1px solid #1b2430;border-radius:6px;
+    background:#070b11;color:var(--dim);font-size:12px;padding:8px;overflow:hidden;position:relative;transition:border-color .12s,box-shadow .12s}
+  .pane .pid{position:absolute;top:5px;right:8px;color:var(--faint);font-size:10px}
+  .pane.active{border-color:var(--indigo2);box-shadow:inset 0 0 0 1px var(--indigo2),0 0 18px -6px var(--indigo2)}
+  .pane .prompt{color:var(--green)}
+  .pane.zoom{position:absolute;inset:6px;z-index:5;flex:none}
+  .splitH{flex-direction:row}.splitV{flex-direction:column}
+  .status{position:absolute;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;
+    background:var(--bg2);border-top:1px solid var(--line);font:12px "IBM Plex Mono",monospace;color:var(--dim)}
+  .status .left{color:var(--indigo);font-weight:600;padding:0 10px;white-space:nowrap}
+  .status .wins{display:flex;gap:2px;flex:1;overflow:hidden}
+  .win{padding:0 9px;color:var(--faint);white-space:nowrap}
+  .win.cur{background:#2a3441;color:#fff;border-radius:4px}
+  .status .right{padding:0 10px;color:var(--faint);white-space:nowrap}
+  .prefix-ind{position:absolute;top:10px;left:50%;transform:translateX(-50%) translateY(-6px);
+    background:var(--indigo2);color:#fff;font:600 12px "IBM Plex Mono",monospace;padding:5px 12px;border-radius:20px;
+    opacity:0;pointer-events:none;transition:.16s;z-index:20;box-shadow:0 6px 20px -4px var(--indigo2)}
+  .prefix-ind.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .detached{position:absolute;inset:0;background:rgba(5,8,12,.94);display:none;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;z-index:30;text-align:center;padding:20px}
+  .detached.on{display:flex}
+  .detached .big{font-family:"Fraunces",serif;font-size:24px;color:var(--amber)}
+  .detached p{color:var(--dim);max-width:340px;margin:0}
+  .btn{font:600 14px "IBM Plex Sans";background:var(--indigo2);color:#fff;border:0;border-radius:8px;padding:11px 18px;cursor:pointer}
+  .btn:active{background:var(--indigo)}
+
+  /* ─── TOUCH CONTROLS (the real mobile input) ─── */
+  .controls{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .controls .lbl{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+  .ctl-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .cbtn{font:600 15px "IBM Plex Mono",monospace;background:var(--indigo2);color:#fff;border:0;border-radius:10px;
+    padding:12px 16px;cursor:pointer;flex:0 0 auto;transition:.12s;box-shadow:0 2px 0 #3f3fa0}
+  .cbtn:active{transform:translateY(1px);box-shadow:none}
+  .cbtn.armed{background:var(--amber);color:#3a2a00;box-shadow:0 0 0 3px rgba(251,191,36,.3),0 2px 0 #a87a10}
+  .cbtn.flash{animation:flash .5s}
+  @keyframes flash{0%,100%{transform:scale(1)}30%{transform:scale(1.12)}}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .chip{font:600 16px "IBM Plex Mono",monospace;min-width:44px;height:44px;background:#1d2430;color:var(--fg);
+    border:1px solid var(--line);border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 12px}
+  .chip:active{background:#2a3441}
+  .chip small{font-size:9px;color:var(--faint);position:absolute;margin-top:24px}
+  .chip.wide{flex-direction:column;gap:0;font-size:14px}
+  .chip .cap{font-size:9px;color:var(--faint);font-family:"IBM Plex Sans";font-weight:500;text-transform:none}
+
+  .legend{font-size:12.5px;color:var(--faint);line-height:1.7;margin-top:14px}
+  .legend kbd{font-size:11px;padding:1px 6px}
+  a.cheat{color:var(--cyan);text-decoration:none}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--green);
+    color:#06210f;font-weight:600;padding:11px 20px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.warn{background:var(--amber);color:#3a2a00}
+
+  .seslist{display:flex;flex-direction:column}
+  .sesrow{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--dim);flex-wrap:wrap}
+  .sesrow:last-child{border-bottom:0}
+  .sesrow .k{flex:0 0 auto;display:flex;gap:5px}
+  .sesrow .d{flex:1;min-width:160px}
+  .sesrow .d b{color:var(--fg);font-weight:600}
+
+  /* ─────────── MOBILE ─────────── */
+  @media(max-width:820px){
+    body{padding:16px 12px 16px}
+    .keyrow{display:none}
+    .sub{margin-bottom:14px}
+    .layout{grid-template-columns:1fr;gap:14px}
+    .side{order:-1;position:static;top:auto}      /* mission on TOP, always visible */
+    .mbody{font-size:13.5px}
+    .screen{height:240px}
+    .cbtn{flex:1;padding:14px 10px;font-size:16px}
+    .chip{min-width:46px;height:46px;font-size:17px}
+    .term-bar .tap{font-size:10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>tmux <span class="dot">trainer</span></h1>
+  <p class="sub">Aprende tmux <b>jugando</b>. En el celular usa los <b>botones de abajo</b> (tu teclado no tiene Ctrl). Esto es un simulador: <b>no toca tus sesiones reales</b>.</p>
+
+  <div class="keyrow">
+    <span>La regla:</span><kbd class="hot">Ctrl</kbd>+<kbd class="hot">b</kbd><span>→ suelta →</span><kbd>el comando</kbd>
+    <span style="color:var(--faint)">. Eso es el "prefix": deja a tmux <b style="color:var(--indigo)">esperando</b> tu comando.</span>
+  </div>
+
+  <div class="layout">
+    <!-- TERMINAL + CONTROLS -->
+    <div>
+      <div class="term">
+        <div class="term-bar">
+          <span class="b r"></span><span class="b y"></span><span class="b g"></span>
+          <span class="ttl">minisat@mini-sat · tmux</span>
+          <span class="tap">toca para abrir teclado ⌨</span>
+        </div>
+        <div class="screen" id="screen">
+          <input class="kbd" id="kbd" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="entrada tmux">
+          <div class="prefix-ind" id="prefixInd">⌨ PREFIX activo — presiona el comando…</div>
+          <div class="panes" id="panes"></div>
+          <div class="status">
+            <span class="left">mini-sat</span>
+            <span class="wins" id="wins"></span>
+            <span class="right" id="clock">--:--</span>
+          </div>
+          <div class="detached" id="detached">
+            <div class="big">⏏ Hiciste detach</div>
+            <p>Tu trabajo <b style="color:var(--green)">sigue corriendo</b> en el mini aunque cierres todo. Esto pasa cuando se cae el WiFi o cierras Termius.</p>
+            <button class="btn" id="reattach">Reconectar (tmux a)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- the touch keyboard: this is what makes it work on the phone -->
+      <div class="controls">
+        <div class="lbl">Paso 1 — activa el prefix · Paso 2 — toca un comando</div>
+        <div class="ctl-row">
+          <button class="cbtn" id="btnPrefix">⌃ Ctrl + b</button>
+          <span style="color:var(--faint);font-size:12px">← apriétalo primero, queda <b style="color:var(--amber)">amarillo</b></span>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip" data-k="c"><span class="cap">vent.</span>c</button>
+          <button class="chip" data-k="|">|</button>
+          <button class="chip" data-k="-">-</button>
+          <button class="chip" data-k="ArrowLeft">←</button>
+          <button class="chip" data-k="ArrowUp">↑</button>
+          <button class="chip" data-k="ArrowDown">↓</button>
+          <button class="chip" data-k="ArrowRight">→</button>
+          <button class="chip" data-k="z">z</button>
+          <button class="chip" data-k="x">x</button>
+          <button class="chip" data-k="d"><span class="cap">detach</span>d</button>
+          <button class="chip" data-k="1">1</button>
+          <button class="chip" data-k="2">2</button>
+        </div>
+      </div>
+
+      <p class="legend">
+        En el <b style="color:var(--dim)">computador</b> usa el teclado real: <kbd>C-b</kbd> y luego la tecla.
+        &nbsp;·&nbsp; <a class="cheat" href="tmux-guia.html">guía visual completa →</a>
+      </p>
+    </div>
+
+    <!-- MISSION -->
+    <div class="side">
+      <div class="card" id="missionCard">
+        <h3>Misión <span id="mnum"></span> / <span id="mtot"></span></h3>
+        <div class="mtitle" id="mtitle"></div>
+        <p class="mbody" id="mbody"></p>
+        <div class="mkeys" id="mkeys"></div>
+        <div class="mhint" id="mhint"></div>
+        <div class="progress" id="progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SESIONES — explainer -->
+  <div class="card" style="margin-top:18px">
+    <h3>🗂️ Sesiones — tus espacios de trabajo separados</h3>
+    <p class="mbody" style="margin-bottom:12px">Una <b style="color:var(--fg)">sesión</b> es un espacio de trabajo aparte, con sus <b>propias</b> ventanas y panes. <b style="color:var(--amber)">No tienes que vivir siempre en <code>main</code></b>: puedes crear varias y saltar entre ellas — por ejemplo <code>main</code> para una cosa, <code>gateway</code> para Hermes, <code>trabajo</code> para un proyecto. Cada una guarda su estado por separado.</p>
+    <div class="seslist">
+      <div class="sesrow"><span class="k"><kbd>tmux new -s trabajo</kbd></span><span class="d">crea una sesión nueva llamada <b>trabajo</b> &nbsp;<span style="color:var(--faint)">(alias: <kbd>tn trabajo</kbd>)</span></span></div>
+      <div class="sesrow"><span class="k"><kbd>tmux ls</kbd></span><span class="d">lista tus sesiones &nbsp;<span style="color:var(--faint)">(alias: <kbd>tls</kbd>)</span></span></div>
+      <div class="sesrow"><span class="k"><kbd>tmux a</kbd> <kbd>ta trabajo</kbd></span><span class="d">entra (attach) a una sesión</span></div>
+      <div class="sesrow"><span class="k"><kbd>C-b s</kbd></span><span class="d">desde DENTRO de tmux: lista y <b>cambia</b> entre sesiones</span></div>
+      <div class="sesrow"><span class="k"><kbd>C-b $</kbd></span><span class="d">renombra la sesión actual</span></div>
+      <div class="sesrow"><span class="k"><kbd>C-b d</kbd></span><span class="d">detach: deja la sesión corriendo y te saca (vuelves con <kbd>tmux a</kbd>)</span></div>
+    </div>
+    <p class="mhint" style="margin-top:12px;line-height:1.6">Modelo mental: las <b style="color:var(--indigo)">sesiones</b> son los espacios grandes · las <b style="color:var(--cyan)">ventanas</b> son pestañas dentro de cada espacio · los <b style="color:var(--green)">panes</b> son divisiones dentro de una ventana.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ───────────────────────── state ─────────────────────────
+let win=1, prefix=false, detached=false, zoomed=false, nextPid=1, suppressInput=false;
+function leaf(){ return {id:nextPid++}; }
+let windows=[{name:'main',tree:leaf(),active:null}];
+windows[0].active=windows[0].tree;
+const $=s=>document.querySelector(s);
+const screenEl=$('#screen'), kbd=$('#kbd');
+
+// ─────────────────── pane tree helpers ───────────────────
+function leaves(n,a=[]){ if(n.id!=null)a.push(n); else {leaves(n.a,a);leaves(n.b,a);} return a; }
+function parentOf(n,t,p=null){ if(n===t)return p; if(n.id!=null)return null; return parentOf(n.a,t,n)||parentOf(n.b,t,n); }
+function curWin(){ return windows[win-1]; }
+function splitActive(dir){ const w=curWin(),a=w.active,par=parentOf(w.tree,a),fresh=leaf(),split={dir,a,b:fresh};
+  if(par===null)w.tree=split; else {if(par.a===a)par.a=split; else par.b=split;} w.active=fresh; }
+function closeActive(){ const w=curWin(),a=w.active; if(leaves(w.tree).length===1)return false;
+  const par=parentOf(w.tree,a),sib=par.a===a?par.b:par.a,gp=parentOf(w.tree,par);
+  if(gp===null)w.tree=sib; else {if(gp.a===par)gp.a=sib; else gp.b=sib;} w.active=leaves(sib)[0]; return true; }
+function moveDir(d){ const w=curWin(),ls=leaves(w.tree); if(ls.length<2)return false;
+  const els={}; ls.forEach(l=>els[l.id]=document.querySelector('[data-pid="'+l.id+'"]'));
+  if(!els[w.active.id])return false;
+  const c=els[w.active.id].getBoundingClientRect(),cx=c.left+c.width/2,cy=c.top+c.height/2;
+  let best=null,bs=1e9;
+  ls.forEach(l=>{ if(l===w.active)return; const r=els[l.id].getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,dx=x-cx,dy=y-cy;
+    let ok=false,dist=0;
+    if(d==='L'){ok=dx<-5;dist=Math.abs(dx)+Math.abs(dy)*2;}
+    if(d==='R'){ok=dx>5;dist=Math.abs(dx)+Math.abs(dy)*2;}
+    if(d==='U'){ok=dy<-5;dist=Math.abs(dy)+Math.abs(dx)*2;}
+    if(d==='D'){ok=dy>5;dist=Math.abs(dy)+Math.abs(dx)*2;}
+    if(ok&&dist<bs){bs=dist;best=l;} });
+  if(best){w.active=best;return true;} return false; }
+
+// ───────────────────────── render ─────────────────────────
+function renderTree(node,w){
+  if(node.id!=null){ const d=document.createElement('div');
+    d.className='pane'+(node===w.active?' active':''); d.dataset.pid=node.id;
+    d.innerHTML='<span class="pid">pane '+node.id+'</span><div><span class="prompt">minisat@mini-sat</span>:~$ <span style="color:#475569">▍</span></div>';
+    return d; }
+  const box=document.createElement('div'); box.className='pane '+(node.dir==='h'?'splitH':'splitV');
+  box.style.cssText='border:none;padding:0;background:transparent;box-shadow:none;gap:6px';
+  box.appendChild(renderTree(node.a,w)); box.appendChild(renderTree(node.b,w)); return box;
+}
+function render(){
+  const w=curWin(),panes=$('#panes'); panes.innerHTML='';
+  if(zoomed){ const d=document.createElement('div'); d.className='pane active zoom'; d.dataset.pid=w.active.id;
+    d.innerHTML='<span class="pid">pane '+w.active.id+' · ZOOM</span><div><span class="prompt">minisat@mini-sat</span>:~$ <span style="color:#475569">▍</span></div>';
+    panes.appendChild(d);
+  } else panes.appendChild(renderTree(w.tree,w));
+  const wins=$('#wins'); wins.innerHTML='';
+  windows.forEach((ww,i)=>{const s=document.createElement('span'); s.className='win'+(i===win-1?' cur':''); s.textContent=(i+1)+':'+ww.name; wins.appendChild(s);});
+  $('#prefixInd').classList.toggle('on',prefix);
+  $('#detached').classList.toggle('on',detached);
+  $('#btnPrefix').classList.toggle('armed',prefix);
+}
+
+// ───────────────────────── commands ─────────────────────────
+function activatePrefix(){ if(detached)return; prefix=true; render(); tryAdvance('prefix'); }
+function runCommand(k){           // returns true if k was a recognized command
+  if(detached||!prefix) return false;
+  let sig=null, known=true;
+  if(k==='c'){ windows.push({name:'win'+windows.length,tree:leaf(),active:null}); const nw=windows[windows.length-1]; nw.active=nw.tree; win=windows.length; sig='newwin'; }
+  else if(/^[1-9]$/.test(k)){ if(+k<=windows.length){win=+k; sig='gowin';} else known=false; }
+  else if(k==='n'){ win=win%windows.length+1; sig='gowin'; }
+  else if(k==='p'){ win=(win-2+windows.length)%windows.length+1; sig='gowin'; }
+  else if(k==='|'||k==='\\'){ splitActive('h'); sig='splitH'; }
+  else if(k==='-'){ splitActive('v'); sig='splitV'; }
+  else if(k==='z'){ zoomed=!zoomed; sig=zoomed?'zoom':'unzoom'; }
+  else if(k==='x'){ if(closeActive()){zoomed=false; sig='close';} }
+  else if(k==='d'){ detached=true; sig='detach'; }
+  else if(k==='ArrowLeft'){ if(moveDir('L'))sig='move'; }
+  else if(k==='ArrowRight'){ if(moveDir('R'))sig='move'; }
+  else if(k==='ArrowUp'){ if(moveDir('U'))sig='move'; }
+  else if(k==='ArrowDown'){ if(moveDir('D'))sig='move'; }
+  else known=false;
+  if(!known) return false;        // leave prefix armed for another try
+  prefix=false; render(); if(sig) tryAdvance(sig); return true;
+}
+
+// ───────────────────────── missions ─────────────────────────
+const missions=[
+ {t:'El prefix',k:['⌃ Ctrl+b'],b:'Todo empieza igual. En el compu: Ctrl+b. En el celular: aprieta el botón ⌃ Ctrl+b. Quedará "armado" (amarillo) y tmux espera tu comando.',hint:'Aprieta <b>⌃ Ctrl+b</b>.',check:()=>prefix===true,fire:'prefix'},
+ {t:'Nueva ventana',k:['C-b','c'],b:'Las ventanas son como pestañas. Activa el prefix y toca c. Aparece abajo en la barra.',hint:'Prefix, luego <b>c</b>.',check:s=>s==='newwin'},
+ {t:'Cambiar de ventana',k:['C-b','1'],b:'Vuelve a la ventana 1: prefix y luego 1. Mira cómo se resalta abajo.',hint:'Prefix, luego <b>1</b>.',check:s=>s==='gowin'&&win===1},
+ {t:'Dividir vertical',k:['C-b','|'],b:'Parte la pantalla en dos, lado a lado: prefix y luego |.',hint:'Prefix, luego <b>|</b>.',check:s=>s==='splitH'},
+ {t:'Dividir horizontal',k:['C-b','-'],b:'Ahora arriba/abajo: prefix y luego -.',hint:'Prefix, luego <b>-</b>.',check:s=>s==='splitV'},
+ {t:'Moverse entre panes',k:['C-b','←↑↓→'],b:'Salta entre panes: prefix y luego una flecha. El borde morado marca dónde estás.',hint:'Prefix, luego una <b>flecha</b>.',check:s=>s==='move'},
+ {t:'Zoom a un pane',k:['C-b','z'],b:'¿Necesitas espacio? prefix y z agranda el pane activo. Otra vez para volver.',hint:'Prefix, luego <b>z</b> (dos veces).',check:s=>s==='unzoom'},
+ {t:'Cerrar un pane',k:['C-b','x'],b:'Cierra el pane activo: prefix y luego x.',hint:'Prefix, luego <b>x</b>.',check:s=>s==='close'},
+ {t:'Detach — la magia',k:['C-b','d'],b:'Lo más importante: prefix y d te SACA de tmux dejando todo corriendo. Luego reconecta.',hint:'Prefix, luego <b>d</b>. Después "Reconectar".',check:s=>s==='reattached'},
+];
+let mi=0;
+function showMission(){
+  if(mi>=missions.length){ const c=$('#missionCard'); c.classList.add('done-banner');
+    $('#mnum').textContent=missions.length; $('#mtitle').textContent='¡Completaste el entrenamiento! 🎉';
+    $('#mbody').innerHTML='Ya manejas lo esencial. Sigue jugando libre. En el mini real: <b style="color:var(--amber)">C-b d</b> para irte dejando todo corriendo, <b style="color:var(--green)">tmux a</b> para volver. Chuleta siempre con <b>C-b ?</b>.';
+    $('#mkeys').innerHTML=''; $('#mhint').innerHTML='Modo libre — prueba lo que quieras.'; renderProgress(); return; }
+  const m=missions[mi];
+  $('#mnum').textContent=mi+1; $('#mtot').textContent=missions.length; $('#mtitle').textContent=m.t; $('#mbody').textContent=m.b;
+  $('#mkeys').innerHTML=m.k.map(x=>`<kbd>${x}</kbd>`).join(' ');
+  $('#mhint').innerHTML=m.hint; renderProgress();
+}
+function renderProgress(){ const p=$('#progress');p.innerHTML=''; missions.forEach((_,i)=>{const d=document.createElement('span');d.className='dot2'+(i<mi?' done':i===mi?' cur':'');p.appendChild(d);}); }
+function toast(msg,warn){ const t=$('#toast');t.textContent=msg;t.className='toast on'+(warn?' warn':'');setTimeout(()=>t.className='toast',1400); }
+function tryAdvance(sig){ if(mi>=missions.length)return; const m=missions[mi]; const ok=m.check.length?m.check(sig):m.check();
+  if(ok){ mi++; toast('✓ ¡Misión completada!'); showMission(); } }
+
+// ───────────────────────── input: keyboard (desktop) ─────────────────────────
+document.addEventListener('keydown',e=>{
+  if(detached)return;
+  if(!prefix){ if(e.ctrlKey&&(e.key==='b'||e.key==='B')){ e.preventDefault(); activatePrefix(); } return; }
+  // prefix armed → try to consume this key
+  const handled=runCommand(e.key);
+  if(handled){ e.preventDefault(); suppressInput=true; setTimeout(()=>suppressInput=false,80); }
+});
+// ───────────────────────── input: phone keyboard (input event) ─────────────────────────
+kbd.addEventListener('input',()=>{ const v=kbd.value; kbd.value='';
+  if(suppressInput){ suppressInput=false; return; }
+  if(!v) return; const ch=v[v.length-1];
+  if(prefix) runCommand(ch);
+});
+// tapping the terminal opens the phone keyboard
+screenEl.addEventListener('click',e=>{ if(detached)return; if(e.target.id==='reattach')return; kbd.focus(); });
+
+// ───────────────────────── input: touch controls (the mobile path) ─────────────────────────
+$('#btnPrefix').addEventListener('click',()=>{ if(detached)return; activatePrefix(); });
+$('#chips').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b||detached)return;
+  if(!prefix){ const pb=$('#btnPrefix'); pb.classList.remove('flash'); void pb.offsetWidth; pb.classList.add('flash'); toast('Primero aprieta ⌃ Ctrl+b',true); return; }
+  runCommand(b.dataset.k);
+});
+$('#reattach').addEventListener('click',()=>{ detached=false; render(); tryAdvance('reattached'); });
+
+// clock
+function tick(){const d=new Date();$('#clock').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+setInterval(tick,1000); tick();
+render(); showMission();
+</script>
+</body>
+</html>
